@@ -1,0 +1,13 @@
+# Dependency directories
+node_modules/
+
+# Local configuration files
+.env
+.env.local
+.env.development
+.env.production
+
+# System generated assets
+.system_generated/
+.gemini/
+*.log

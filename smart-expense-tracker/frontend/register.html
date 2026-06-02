@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Expense Tracker - Register</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+
+  <div class="auth-container">
+    <div class="glass-card auth-card">
+      <div class="logo" style="justify-content: center; margin-bottom: 24px;">
+        <div class="logo-icon">S</div>
+        SmartTracker
+      </div>
+      
+      <h2 class="auth-title">Create Account</h2>
+      <p class="auth-subtitle">Get started with professional fintech budgeting today</p>
+
+      <form id="register-form">
+        <div class="form-group">
+          <label for="displayName" class="form-label">Full Name</label>
+          <input type="text" id="displayName" class="form-input" placeholder="Alex Premium" required>
+        </div>
+
+        <div class="form-group">
+          <label for="email" class="form-label">Email Address</label>
+          <input type="email" id="email" class="form-input" placeholder="name@example.com" required>
+        </div>
+
+        <div class="form-group">
+          <label for="password" class="form-label">Password</label>
+          <input type="password" id="password" class="form-input" placeholder="••••••••" minlength="6" required>
+        </div>
+
+        <div class="form-group">
+          <label for="currency" class="form-label">Preferred Currency</label>
+          <select id="currency" class="form-input" style="background-image:none;">
+            <option value="USD">USD ($) - United States Dollar</option>
+            <option value="EUR">EUR (€) - Euro</option>
+            <option value="GBP">GBP (£) - British Pound</option>
+            <option value="INR">INR (₹) - Indian Rupee</option>
+            <option value="AUD">AUD ($) - Australian Dollar</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 12px; height: 48px;">
+          Create Free Account
+        </button>
+      </form>
+
+      <p class="auth-footer">
+        Already have an account? <a href="login.html">Log In Here</a>
+      </p>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const registerForm = document.getElementById('register-form');
+
+      registerForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const displayName = document.getElementById('displayName').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        const currency = document.getElementById('currency').value;
+
+        UI.showLoading();
+        try {
+          await Auth.register(email, password, displayName, currency);
+          UI.showToast('Account registered successfully!', 'success');
+          setTimeout(() => {
+            window.location.href = 'dashboard.html';
+          }, 1000);
+        } catch (err) {
+          UI.showToast(err.message || 'Registration failed. Try a different email.', 'danger');
+        } finally {
+          UI.hideLoading();
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>

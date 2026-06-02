@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Expense Tracker - Settings</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+
+  <div class="dashboard-layout">
+    <div id="sidebar-container"></div>
+
+    <div class="main-content">
+      <div id="navbar-container"></div>
+
+      <div style="max-width: 800px; margin: 32px auto 0 auto;">
+        
+        <h2 style="font-family:var(--font-heading); color:var(--primary); margin-bottom:24px;">⚙️ Application Settings</h2>
+
+        <div style="display:flex; flex-direction:column; gap:24px;">
+          
+          <!-- Styling & Preferences -->
+          <div class="glass-card">
+            <h3 style="margin-bottom:16px; font-family:var(--font-heading); color:var(--primary);">🌓 Theme & Interface Preferences</h3>
+            
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--border-color);">
+              <div>
+                <span style="font-weight:600; font-size:15px; display:block;">Toggle Dark Mode</span>
+                <span style="font-size:12px; color:var(--text-muted);">Swap between standard light theme and vibrant neon dark mode.</span>
+              </div>
+              <button class="btn btn-secondary" id="theme-toggle-btn" style="min-width:120px;">Toggle Theme</button>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 0;">
+              <div>
+                <span style="font-weight:600; font-size:15px; display:block;">Smart Budget Alerts</span>
+                <span style="font-size:12px; color:var(--text-muted);">Push alerts instantly when categories exceed 85% of budget limits.</span>
+              </div>
+              <input type="checkbox" id="pref-alerts" checked style="width:20px; height:20px; cursor:pointer;">
+            </div>
+          </div>
+
+          <!-- System Status -->
+          <div class="glass-card">
+            <h3 style="margin-bottom:16px; font-family:var(--font-heading); color:var(--primary);">💻 System Diagnostics & Cloud Integration</h3>
+            
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--border-color);">
+              <div>
+                <span style="font-weight:600; font-size:15px; display:block;">Database Storage Mode</span>
+                <span style="font-size:12px; color:var(--text-muted);">Current persistent layer backend synchronization target.</span>
+              </div>
+              <span id="db-mode-badge" style="font-weight:700; font-size:12px; background:var(--primary-light); color:var(--primary); padding:6px 12px; border-radius:12px;">Checking status...</span>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 0;">
+              <div>
+                <span style="font-weight:600; font-size:15px; display:block;">API Connectivity</span>
+                <span style="font-size:12px; color:var(--text-muted);">Status verification of the Zoho Catalyst node endpoint.</span>
+              </div>
+              <span id="api-status-badge" style="font-weight:700; font-size:12px; background:var(--success-bg); color:var(--success); padding:6px 12px; border-radius:12px;">CONNECTED</span>
+            </div>
+          </div>
+
+          <!-- Extra Advanced features mockup -->
+          <div class="glass-card">
+            <h3 style="margin-bottom:16px; font-family:var(--font-heading); color:var(--primary);">🚀 Advanced Integrations (Beta)</h3>
+            <p style="font-size:13px; color:var(--text-muted); line-height:1.6; margin-bottom:16px;">
+              SmartTracker connects to multi-account structures and supports advanced configurations out of the box. Select features below:
+            </p>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+              <button class="btn btn-secondary" onclick="UI.showToast('Multi-account sync enabled (Sandbox simulation)', 'info')" style="font-size:13px;">🔗 Link External Bank Account</button>
+              <button class="btn btn-secondary" onclick="UI.showToast('Automatic OCR cloud scans enabled', 'info')" style="font-size:13px;">🤖 Enable Auto-Bill Scan</button>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    Auth.checkAuthAndRedirect();
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const themeBtn = document.getElementById('theme-toggle-btn');
+      const alertsCheckbox = document.getElementById('pref-alerts');
+      const dbBadge = document.getElementById('db-mode-badge');
+      const apiBadge = document.getElementById('api-status-badge');
+
+      // Set label matching active theme
+      const currentTheme = ThemeManager.getCurrentTheme();
+      themeBtn.textContent = currentTheme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode';
+
+      // Load persistent preferences
+      const savedAlerts = localStorage.getItem('pref-alerts') !== 'false';
+      alertsCheckbox.checked = savedAlerts;
+
+      // Handle theme toggling
+      themeBtn.addEventListener('click', () => {
+        const nextTheme = ThemeManager.toggle();
+        themeBtn.textContent = nextTheme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode';
+        UI.showToast(`Swapped to ${nextTheme} theme interface!`, 'success');
+      });
+
+      // Handle alerts preferences updates
+      alertsCheckbox.addEventListener('change', (e) => {
+        localStorage.setItem('pref-alerts', e.target.checked);
+        UI.showToast(`Budget alerts ${e.target.checked ? 'activated' : 'deactivated'}`, 'info');
+      });
+
+      // Check Database and API Diagnostics status
+      try {
+        const response = await fetch(`${CONFIG.API_BASE_URL.replace('/api', '')}`);
+        const data = await response.json();
+        
+        dbBadge.textContent = data.mode || 'Mock database';
+        
+        if (data.mode && data.mode.includes('Firestore')) {
+          dbBadge.style.background = 'var(--success-bg)';
+          dbBadge.style.color = 'var(--success)';
+        } else {
+          dbBadge.style.background = 'var(--warning-bg)';
+          dbBadge.style.color = 'var(--warning)';
+        }
+
+        apiBadge.textContent = 'ONLINE';
+        apiBadge.style.background = 'var(--success-bg)';
+        apiBadge.style.color = 'var(--success)';
+      } catch (err) {
+        console.warn('API diagnostic ping failed', err);
+        dbBadge.textContent = 'Mock Mode (Local Offline)';
+        dbBadge.style.background = 'var(--warning-bg)';
+        dbBadge.style.color = 'var(--warning)';
+
+        apiBadge.textContent = 'OFFLINE (Mock Bypassed)';
+        apiBadge.style.background = 'var(--danger-bg)';
+        apiBadge.style.color = 'var(--danger)';
+      }
+    });
+  </script>
+
+</body>
+</html>

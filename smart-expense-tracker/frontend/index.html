@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Expense Tracker - Premium Personal Finance</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  
+  <nav class="navbar">
+    <div class="logo">
+      <div class="logo-icon">S</div>
+      SmartTracker
+    </div>
+    <ul class="nav-links">
+      <li><a href="#features" class="nav-link">Features</a></li>
+      <li><a href="#about" class="nav-link">About</a></li>
+      <li><a href="login.html" class="btn btn-secondary">Log In</a></li>
+      <li><a href="register.html" class="btn btn-primary">Get Started</a></li>
+    </ul>
+  </nav>
+
+  <main style="flex: 1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding: 60px 20px; gap: 60px; max-width:1200px; margin:0 auto;">
+    
+    <!-- Hero Section -->
+    <section style="display:flex; flex-direction:column; align-items:center; text-align:center; gap: 24px; margin-top:40px;">
+      <h1 style="font-size: 56px; font-weight:800; color: var(--primary); line-height: 1.1; max-width:800px; font-family: var(--font-heading);">
+        Take Control of Your Finances with Smart Analytics
+      </h1>
+      <p style="font-size: 20px; color: var(--text-muted); max-width:600px; line-height: 1.6;">
+        Track expenses, plan budgets, sync to the cloud, and unlock deep visual insights using our modern AI-powered transaction ledger.
+      </p>
+      <div style="display:flex; gap: 16px; margin-top: 12px; flex-wrap:wrap; justify-content:center;">
+        <a href="register.html" class="btn btn-primary" style="padding: 16px 36px; font-size:16px;">Create Free Account</a>
+        <a href="login.html" class="btn btn-secondary" style="padding: 16px 36px; font-size:16px;">Try Live Demo</a>
+      </div>
+    </section>
+
+    <!-- Glassmorphism Stats Cards -->
+    <section style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:32px; width:100%;" id="features">
+      <div class="glass-card">
+        <h3 style="font-size:20px; color:var(--primary); margin-bottom:12px;">💸 Smart Expense Logging</h3>
+        <p style="color:var(--text-muted); font-size:15px; line-height:1.5;">
+          Log income and expenses seamlessly with categorized tags, notes, and responsive mobile inputs. Supports instant local parsing!
+        </p>
+      </div>
+
+      <div class="glass-card">
+        <h3 style="font-size:20px; color:var(--success); margin-bottom:12px;">🗣️ Voice Command Entry</h3>
+        <p style="color:var(--text-muted); font-size:15px; line-height:1.5;">
+          Say *"Spent 12 dollars on lunch"* to instantly fill transaction structures automatically. Hands-free tracking made simple.
+        </p>
+      </div>
+
+      <div class="glass-card">
+        <h3 style="font-size:20px; color:var(--warning); margin-bottom:12px;">📊 Rich Chart.js Reports</h3>
+        <p style="color:var(--text-muted); font-size:15px; line-height:1.5;">
+          Render interactive Pie, Line, and Bar charts for dynamic category breakdowns, daily summaries, and month-over-month savings.
+        </p>
+      </div>
+    </section>
+
+    <!-- App Highlights -->
+    <section style="display:flex; align-items:center; justify-content:space-between; width:100%; gap:48px; flex-wrap:wrap; margin-top:40px;" id="about">
+      <div style="flex:1; min-width:300px; display:flex; flex-direction:column; gap:20px;">
+        <h2 style="font-size:36px; color:var(--primary); font-family: var(--font-heading);">Designed for Modern Life</h2>
+        <p style="color:var(--text-muted); line-height:1.6; font-size:16px;">
+          Built from the ground up to follow premium modern design guidelines. Experience fluid responsive grids, dark mode toggling, PDF reporting exports, and secure Firebase synchronization instantly.
+        </p>
+        <ul style="list-style:none; display:flex; flex-direction:column; gap:12px; color:var(--text-main); font-weight:500;">
+          <li>🔒 Secure JWT Auth Middleware</li>
+          <li>🌓 Dynamic Light / Dark Modes</li>
+          <li>📂 CSV & PDF Structural Exports</li>
+          <li>🎯 Automated Budget Ceilings</li>
+        </ul>
+      </div>
+
+      <!-- Simulated Premium UI Mockup Card -->
+      <div class="glass-card" style="flex:1; min-width:300px; background:linear-gradient(135deg, rgba(21, 101, 192, 0.05) 0%, rgba(255, 255, 255, 0.8) 100%); border-color:var(--primary);">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:12px; margin-bottom:16px;">
+          <h4 style="color:var(--primary);">DASHBOARD WIDGET</h4>
+          <span style="font-size:12px; background:var(--primary-light); color:var(--primary); padding:2px 8px; border-radius:10px; font-weight:600;">ACTIVE</span>
+        </div>
+        <div style="margin-bottom:16px;">
+          <p style="font-size:12px; color:var(--text-muted); text-transform:uppercase;">Current Net Balance</p>
+          <h2 style="font-size:36px; color:var(--text-main); font-family:var(--font-heading);">$4,260.50</h2>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:16px;">
+          <div>
+            <p style="font-size:11px; color:var(--text-muted);">INCOME</p>
+            <p style="color:var(--success); font-weight:700;">+$5,850.00</p>
+          </div>
+          <div>
+            <p style="font-size:11px; color:var(--text-muted);">EXPENSES</p>
+            <p style="color:var(--danger); font-weight:700;">-$1,589.50</p>
+          </div>
+          <div>
+            <p style="font-size:11px; color:var(--text-muted);">SAVED RATE</p>
+            <p style="color:var(--warning); font-weight:700;">72.8%</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer style="width:100%; border-top:1px solid var(--border-color); padding:32px; text-align:center; color:var(--text-muted); font-size:14px; background:rgba(255,255,255,0.4); margin-top:auto;">
+    <p>© 2026 SmartTracker Fintech. Hosted on Netlify & Zoho Catalyst. All rights reserved.</p>
+  </footer>
+
+</body>
+</html>

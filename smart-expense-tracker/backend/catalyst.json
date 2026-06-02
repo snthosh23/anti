@@ -1,0 +1,11 @@
+{
+  "functions": {
+    "targets": [
+      {
+        "name": "api",
+        "type": "advancedio",
+        "source": "."
+      }
+    ]
+  }
+}

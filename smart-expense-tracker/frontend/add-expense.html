@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Expense Tracker - Add Expense</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+
+  <div class="dashboard-layout">
+    <div id="sidebar-container"></div>
+
+    <div class="main-content">
+      <div id="navbar-container"></div>
+
+      <div style="max-width: 600px; margin: 32px auto 0 auto;">
+        
+        <!-- Header -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+          <h2 style="font-family:var(--font-heading); color:var(--primary);">💸 Record New Expense</h2>
+          <button class="btn btn-secondary" onclick="window.location.href='dashboard.html'">Back</button>
+        </div>
+
+        <!-- Glassmorphism Form Card -->
+        <div class="glass-card">
+          
+          <!-- Smart Input Toggles -->
+          <div style="display:flex; gap:16px; margin-bottom:24px; border-bottom:1px dashed var(--border-color); padding-bottom:16px;">
+            <button class="btn btn-secondary" id="voice-btn" style="flex:1;">
+              🎤 Record Voice Entry
+            </button>
+            
+            <label class="btn btn-secondary" style="flex:1; cursor:pointer; text-align:center; display:flex; align-items:center; justify-content:center;">
+              📷 Scan Receipt (OCR)
+              <input type="file" id="ocr-scanner" style="display:none;" accept="image/*">
+            </label>
+          </div>
+
+          <!-- Transcript Preview (hidden initially) -->
+          <div id="voice-preview-container" style="display:none; margin-bottom:20px; padding:12px; border-radius:var(--radius-sm); background:var(--primary-light); border:1px solid var(--primary); font-size:14px;">
+            <p style="font-weight:600; color:var(--primary); margin-bottom:4px;">🎤 Spoken Transcript Heard:</p>
+            <p id="voice-transcript" style="font-style:italic; color:var(--text-main);"></p>
+          </div>
+
+          <form id="expense-form">
+            <div class="form-group">
+              <label for="title" class="form-label">Expense Title</label>
+              <input type="text" id="title" class="form-input" placeholder="e.g. Starbucks Latte, Uber to Airport" required>
+            </div>
+
+            <div class="form-group" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+              <div>
+                <label for="amount" class="form-label">Amount Spent</label>
+                <input type="number" step="0.01" id="amount" class="form-input" placeholder="0.00" required>
+              </div>
+              <div>
+                <label for="category" class="form-label">Category</label>
+                <select id="category" class="form-input">
+                  <option value="Food">Food & Dining</option>
+                  <option value="Housing">Housing & Rent</option>
+                  <option value="Utilities">Utilities & Bills</option>
+                  <option value="Transportation">Transportation</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Others">Others</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="date" class="form-label">Date</label>
+              <input type="date" id="date" class="form-input" required>
+            </div>
+
+            <div class="form-group">
+              <label for="notes" class="form-label">Additional Notes</label>
+              <textarea id="notes" class="form-input" style="height:80px; resize:none;" placeholder="Include details or tags..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; height:48px; margin-top:8px;">
+              💾 Log Expense Entry
+            </button>
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/voice.js"></script>
+  <script>
+    Auth.checkAuthAndRedirect();
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Setup current date automatically
+      document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+      const form = document.getElementById('expense-form');
+      const voiceBtn = document.getElementById('voice-btn');
+      const ocrInput = document.getElementById('ocr-scanner');
+      const previewContainer = document.getElementById('voice-preview-container');
+      const transcriptText = document.getElementById('voice-transcript');
+
+      // Initialize Voice Entry API
+      let isRecording = false;
+      const speechSupported = VoiceExpense.init(
+        (text, parsed) => {
+          // Success parsing transcript
+          transcriptText.textContent = `"${text}"`;
+          previewContainer.style.display = 'block';
+
+          // Autofill forms
+          if (parsed.amount) document.getElementById('amount').value = parsed.amount;
+          if (parsed.category) document.getElementById('category').value = parsed.category;
+          if (parsed.title) document.getElementById('title').value = parsed.title;
+
+          UI.showToast('Voice entry parsed and populated successfully!', 'success');
+          stopRecordingState();
+        },
+        (error) => {
+          UI.showToast(`Voice capture failed: ${error}`, 'danger');
+          stopRecordingState();
+        }
+      );
+
+      if (!speechSupported) {
+        voiceBtn.disabled = true;
+        voiceBtn.textContent = '🎙️ Voice Entry Unsupported';
+      }
+
+      voiceBtn.addEventListener('click', () => {
+        if (!isRecording) {
+          VoiceExpense.start(() => {
+            isRecording = true;
+            voiceBtn.classList.add('voice-indicator-active');
+            voiceBtn.textContent = '🛑 Listening... Click to stop';
+            UI.showToast('Recording started. Speak your expense details now.', 'info');
+          });
+        } else {
+          VoiceExpense.stop(() => {
+            stopRecordingState();
+          });
+        }
+      });
+
+      function stopRecordingState() {
+        isRecording = false;
+        voiceBtn.classList.remove('voice-indicator-active');
+        voiceBtn.textContent = '🎤 Record Voice Entry';
+      }
+
+      // OCR Receipt Scanner Simulator
+      ocrInput.addEventListener('change', () => {
+        if (!ocrInput.files || ocrInput.files.length === 0) return;
+        
+        UI.showLoading();
+        UI.showToast('Uploading receipt image for OCR scan analysis...', 'info');
+
+        setTimeout(() => {
+          // Simulate intelligent scanner outputs
+          const samples = [
+            { title: "Target Groceries", amount: 64.80, category: "Food", notes: "Scanned Target bill OCR" },
+            { title: "Chevron Gas Station", amount: 45.00, category: "Transportation", notes: "Chevron fuel tank OCR receipt" },
+            { title: "Electric Utility Power", amount: 112.50, category: "Utilities", notes: "Power board invoice OCR scan" }
+          ];
+
+          const result = samples[Math.floor(Math.random() * samples.length)];
+
+          document.getElementById('title').value = result.title;
+          document.getElementById('amount').value = result.amount;
+          document.getElementById('category').value = result.category;
+          document.getElementById('notes').value = result.notes;
+
+          UI.hideLoading();
+          UI.showToast(`OCR Scan complete! Auto-filled receipt: $${result.amount}`, 'success');
+        }, 2200); // simulated scanning delay
+      });
+
+      // Form submission
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const title = document.getElementById('title').value.trim();
+        const amount = parseFloat(document.getElementById('amount').value);
+        const category = document.getElementById('category').value;
+        const date = document.getElementById('date').value;
+        const notes = document.getElementById('notes').value.trim();
+
+        UI.showLoading();
+        try {
+          await API.addTransaction({
+            title,
+            amount,
+            category,
+            date,
+            notes,
+            type: 'expense'
+          });
+
+          UI.showToast('Expense logged successfully!', 'success');
+          setTimeout(() => {
+            window.location.href = 'dashboard.html';
+          }, 1000);
+        } catch (err) {
+          UI.showToast(err.message || 'Failed to save expense entry.', 'danger');
+        } finally {
+          UI.hideLoading();
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>

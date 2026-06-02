@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Expense Tracker - Reports & Charts</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/theme.js"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* Custom Print CSS specifically for clean A4 PDF generation */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+      }
+      .sidebar, .navbar, .fab, .btn, #reports-month-select, .export-btn-container {
+        display: none !important;
+      }
+      .main-content {
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+      }
+      .glass-card {
+        border: 1px solid #CCCCCC !important;
+        box-shadow: none !important;
+        background: none !important;
+        page-break-inside: avoid;
+        margin-bottom: 20px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="dashboard-layout">
+    <div id="sidebar-container"></div>
+
+    <div class="main-content">
+      <div id="navbar-container"></div>
+
+      <!-- Header with month selector and Export buttons -->
+      <div class="dashboard-header" style="margin-top:24px; flex-wrap:wrap; gap:16px;">
+        <div>
+          <h2 style="font-family:var(--font-heading); color:var(--primary);">📈 Advanced Financial Reporting</h2>
+          <p>Examine transaction streams, category spreads, and monthly cash flow metrics.</p>
+        </div>
+        <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;" class="export-btn-container">
+          <input type="month" id="reports-month-select" class="select-filter" style="font-weight:600;">
+          <button class="btn btn-secondary" id="export-csv-btn">📊 Export CSV</button>
+          <button class="btn btn-primary" id="export-pdf-btn">📄 Save as PDF</button>
+        </div>
+      </div>
+
+      <!-- Metrics Summaries Row -->
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:24px; margin-bottom:32px;">
+        <div class="glass-card">
+          <p style="font-size:12px; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Total Income Captured</p>
+          <h2 id="summary-income" style="color:var(--success); font-family:var(--font-heading); font-size:32px; margin-top:8px;">$0.00</h2>
+        </div>
+        <div class="glass-card">
+          <p style="font-size:12px; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Total Expense Logged</p>
+          <h2 id="summary-expense" style="color:var(--danger); font-family:var(--font-heading); font-size:32px; margin-top:8px;">$0.00</h2>
+        </div>
+        <div class="glass-card">
+          <p style="font-size:12px; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Net Monthly Savings</p>
+          <h2 id="summary-savings" style="font-family:var(--font-heading); font-size:32px; margin-top:8px;">$0.00</h2>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:32px;" class="dashboard-grid">
+        
+        <!-- Category Distribution (Doughnut) -->
+        <div class="glass-card" style="min-height:360px;">
+          <h3 style="margin-bottom:16px; font-family:var(--font-heading); color:var(--primary);">🍕 Expenses by Category</h3>
+          <div style="position:relative; height:260px; display:flex; align-items:center; justify-content:center;">
+            <canvas id="categoryDoughnutChart"></canvas>
+            <div id="no-category-data" style="display:none; color:var(--text-muted);">No transaction categories to visualize.</div>
+          </div>
+        </div>
+
+        <!-- Daily Spending Trends (Line) -->
+        <div class="glass-card" style="min-height:360px;">
+          <h3 style="margin-bottom:16px; font-family:var(--font-heading); color:var(--primary);">📈 Daily Spending Activity</h3>
+          <div style="position:relative; height:260px; display:flex; align-items:center; justify-content:center;">
+            <canvas id="dailyLineChart"></canvas>
+            <div id="no-daily-data" style="display:none; color:var(--text-muted);">No daily expense activity to map.</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Long-term historical bar chart (Income vs Expense) -->
+      <div class="glass-card" style="margin-bottom:32px; min-height:380px;">
+        <h3 style="margin-bottom:16px; font-family:var(--font-heading); color:var(--primary);">📊 Month-Over-Month Comparison (Last 6 Months)</h3>
+        <div style="position:relative; height:280px; display:flex; align-items:center; justify-content:center;">
+          <canvas id="momBarChart"></canvas>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    Auth.checkAuthAndRedirect();
+
+    let doughnutChartInstance = null;
+    let lineChartInstance = null;
+    let barChartInstance = null;
+    let currencySymbol = '$';
+    let loadedTransactions = [];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Set current month in calendar input
+      const today = new Date();
+      const currentMonthStr = today.toISOString().substring(0, 7);
+      const monthInput = document.getElementById('reports-month-select');
+      monthInput.value = currentMonthStr;
+
+      // Check currency preferences
+      try {
+        const profile = await API.getProfile();
+        const cur = profile.currency || 'USD';
+        const curMap = { 'USD': '$', 'EUR': '€', 'GBP': '£', 'INR': '₹', 'AUD': '$' };
+        currencySymbol = curMap[cur] || '$';
+      } catch (err) {
+        console.warn('Profile fetch failed, using USD fallback', err);
+      }
+
+      await loadReportVisuals(currentMonthStr);
+
+      monthInput.addEventListener('change', (e) => loadReportVisuals(e.target.value));
+
+      // PDF and CSV export event triggers
+      document.getElementById('export-pdf-btn').addEventListener('click', () => {
+        window.print();
+      });
+
+      document.getElementById('export-csv-btn').addEventListener('click', () => {
+        exportCSV(monthInput.value);
+      });
+    });
+
+    async function loadReportVisuals(monthStr) {
+      UI.showLoading();
+      try {
+        const report = await API.getMonthlyReport(monthStr);
+        // Save globally to support CSV filtering
+        loadedTransactions = await API.getTransactions();
+
+        // 1. Set summary card text values
+        const summary = report.summary || { totalIncome: 0, totalExpense: 0, savings: 0 };
+        document.getElementById('summary-income').textContent = formatCurrency(summary.totalIncome);
+        document.getElementById('summary-expense').textContent = formatCurrency(summary.totalExpense);
+        
+        const saveEl = document.getElementById('summary-savings');
+        saveEl.textContent = formatCurrency(summary.savings);
+        saveEl.style.color = summary.savings >= 0 ? 'var(--success)' : 'var(--danger)';
+
+        // 2. Render Doughnut Chart
+        renderDoughnutChart(report.categoriesBreakdown || {});
+
+        // 3. Render Line Chart
+        renderLineChart(report.dailyExpenses || {});
+
+        // 4. Render Bar Chart
+        renderBarChart(report.monthlyTrends || []);
+
+      } catch (err) {
+        console.error(err);
+        UI.showToast('Failed to load analytical reports data.', 'danger');
+      } finally {
+        UI.hideLoading();
+      }
+    }
+
+    function renderDoughnutChart(breakdown) {
+      const canvas = document.getElementById('categoryDoughnutChart');
+      const emptyDiv = document.getElementById('no-category-data');
+      
+      const labels = Object.keys(breakdown);
+      const data = Object.values(breakdown);
+
+      if (doughnutChartInstance) doughnutChartInstance.destroy();
+
+      if (labels.length === 0) {
+        canvas.style.display = 'none';
+        emptyDiv.style.display = 'block';
+        return;
+      }
+
+      canvas.style.display = 'block';
+      emptyDiv.style.display = 'none';
+
+      doughnutChartInstance = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: data,
+            backgroundColor: ['#1565C0', '#EF6C00', '#2E7D32', '#C62828', '#9C27B0', '#00ACC1', '#FDD835'],
+            borderWidth: 2,
+            borderColor: document.documentElement.getAttribute('data-theme') === 'dark' ? '#141A26' : '#FFFFFF'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: {
+                color: document.documentElement.getAttribute('data-theme') === 'dark' ? '#E0E0E0' : '#212121',
+                font: { family: 'Inter', size: 12 }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderLineChart(dailyExpenses) {
+      const canvas = document.getElementById('dailyLineChart');
+      const emptyDiv = document.getElementById('no-daily-data');
+      
+      const rawLabels = Object.keys(dailyExpenses).sort(); // Sort days YYYY-MM-DD
+      const data = rawLabels.map(day => dailyExpenses[day]);
+      const labels = rawLabels.map(day => day.split('-')[2]); // Just show day numbers 01, 02, etc.
+
+      if (lineChartInstance) lineChartInstance.destroy();
+
+      if (labels.length === 0) {
+        canvas.style.display = 'none';
+        emptyDiv.style.display = 'block';
+        return;
+      }
+
+      canvas.style.display = 'block';
+      emptyDiv.style.display = 'none';
+
+      lineChartInstance = new Chart(canvas, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Spent Amount',
+            data: data,
+            borderColor: '#1565C0',
+            backgroundColor: 'rgba(21, 101, 192, 0.1)',
+            fill: true,
+            tension: 0.3,
+            borderWidth: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: 'Day of Month', color: document.documentElement.getAttribute('data-theme') === 'dark' ? '#9E9E9E' : '#616161' },
+              grid: { display: false },
+              ticks: { color: document.documentElement.getAttribute('data-theme') === 'dark' ? '#E0E0E0' : '#212121' }
+            },
+            y: {
+              ticks: { color: document.documentElement.getAttribute('data-theme') === 'dark' ? '#E0E0E0' : '#212121' }
+            }
+          }
+        }
+      });
+    }
+
+    function renderBarChart(trends) {
+      const canvas = document.getElementById('momBarChart');
+      
+      const labels = trends.map(t => t.month);
+      const incomeData = trends.map(t => t.income);
+      const expenseData = trends.map(t => t.expense);
+
+      if (barChartInstance) barChartInstance.destroy();
+
+      barChartInstance = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Income Received',
+              data: incomeData,
+              backgroundColor: '#2E7D32',
+              borderRadius: 4
+            },
+            {
+              label: 'Expense Spent',
+              data: expenseData,
+              backgroundColor: '#C62828',
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: {
+                color: document.documentElement.getAttribute('data-theme') === 'dark' ? '#E0E0E0' : '#212121',
+                font: { family: 'Inter', size: 12 }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: document.documentElement.getAttribute('data-theme') === 'dark' ? '#E0E0E0' : '#212121' }
+            },
+            y: {
+              ticks: { color: document.documentElement.getAttribute('data-theme') === 'dark' ? '#E0E0E0' : '#212121' }
+            }
+          }
+        }
+      });
+    }
+
+    function exportCSV(monthStr) {
+      // Filter transactions matching the selected month
+      const currentMonthTx = loadedTransactions.filter(t => t.date && t.date.startsWith(monthStr));
+
+      if (currentMonthTx.length === 0) {
+        UI.showToast('No transactions recorded for this month to export.', 'warning');
+        return;
+      }
+
+      // Construct CSV headers & records
+      let csvContent = "data:text/csv;charset=utf-8,";
+      csvContent += "ID,Title,Amount,Type,Category,Date,Notes\n";
+
+      currentMonthTx.forEach(t => {
+        const notesEscaped = (t.notes || '').replace(/"/g, '""');
+        const row = [
+          t.id,
+          `"${t.title.replace(/"/g, '""')}"`,
+          t.amount,
+          t.type,
+          t.category,
+          t.date,
+          `"${notesEscaped}"`
+        ].join(",");
+        csvContent += row + "\n";
+      });
+
+      // Prompt browser download
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `SmartExpense_Report_${monthStr}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      UI.showToast('CSV transaction sheet downloaded successfully!', 'success');
+    }
+
+    // Theme changes updates charts border colors dynamically
+    window.addEventListener('themeChanged', () => {
+      const monthInput = document.getElementById('reports-month-select').value;
+      loadReportVisuals(monthInput);
+    });
+
+    function formatCurrency(amount) {
+      return `${currencySymbol}${parseFloat(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+  </script>
+
+</body>
+</html>

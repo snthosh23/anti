@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Expense Tracker - Add Income</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+
+  <div class="dashboard-layout">
+    <div id="sidebar-container"></div>
+
+    <div class="main-content">
+      <div id="navbar-container"></div>
+
+      <div style="max-width: 600px; margin: 32px auto 0 auto;">
+        
+        <!-- Header -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+          <h2 style="font-family:var(--font-heading); color:var(--success);">💰 Record Incoming Funds</h2>
+          <button class="btn btn-secondary" onclick="window.location.href='dashboard.html'">Back</button>
+        </div>
+
+        <!-- Glassmorphism Form Card -->
+        <div class="glass-card">
+          <form id="income-form">
+            <div class="form-group">
+              <label for="title" class="form-label">Income Source Title</label>
+              <input type="text" id="title" class="form-input" placeholder="e.g. Monthly Salary, Freelance UI Milestone" required>
+            </div>
+
+            <div class="form-group" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+              <div>
+                <label for="amount" class="form-label">Amount Received</label>
+                <input type="number" step="0.01" id="amount" class="form-input" placeholder="0.00" required>
+              </div>
+              <div>
+                <label for="category" class="form-label">Category</label>
+                <select id="category" class="form-input">
+                  <option value="Salary">Salary Paycheck</option>
+                  <option value="Freelance">Freelance Client</option>
+                  <option value="Investments">Investments dividend</option>
+                  <option value="Others">Others / Gift</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="date" class="form-label">Date Received</label>
+              <input type="date" id="date" class="form-input" required>
+            </div>
+
+            <div class="form-group">
+              <label for="notes" class="form-label">Additional Notes</label>
+              <textarea id="notes" class="form-input" style="height:80px; resize:none;" placeholder="Include payout details, invoice reference or tags..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; height:48px; margin-top:8px; background:var(--success);">
+              💾 Log Income Entry
+            </button>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    Auth.checkAuthAndRedirect();
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Setup current date automatically
+      document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+      const form = document.getElementById('income-form');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const title = document.getElementById('title').value.trim();
+        const amount = parseFloat(document.getElementById('amount').value);
+        const category = document.getElementById('category').value;
+        const date = document.getElementById('date').value;
+        const notes = document.getElementById('notes').value.trim();
+
+        UI.showLoading();
+        try {
+          await API.addTransaction({
+            title,
+            amount,
+            category,
+            date,
+            notes,
+            type: 'income'
+          });
+
+          UI.showToast('Income entry logged successfully!', 'success');
+          setTimeout(() => {
+            window.location.href = 'dashboard.html';
+          }, 1000);
+        } catch (err) {
+          UI.showToast(err.message || 'Failed to save income entry.', 'danger');
+        } finally {
+          UI.hideLoading();
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>
