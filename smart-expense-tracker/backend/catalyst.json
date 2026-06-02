@@ -1,7 +1,8 @@
 {
   "functions": {
     "api": {
-      "source": "functions/api"
+      "source": "functions/api",
+      "type": "advancedio"
     },
     "targets": [
       "api"
