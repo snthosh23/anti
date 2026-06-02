@@ -11,5 +11,18 @@ const CONFIG = {
     storageBucket: "smart-expense-tracker-mock.appspot.com",
     messagingSenderId: "9876543210",
     appId: "1:9876543210:web:abcdef987654"
+  },
+
+  PARSE_CONFIG: {
+    appId: "APP_ID",
+    javascriptKey: "JS_KEY",
+    serverURL: 'https://parseapi.back4app.com'
   }
 };
+
+// Initialize Parse serverless database link if imported
+if (typeof Parse !== 'undefined') {
+  Parse.initialize(CONFIG.PARSE_CONFIG.appId, CONFIG.PARSE_CONFIG.javascriptKey);
+  Parse.serverURL = CONFIG.PARSE_CONFIG.serverURL;
+  console.log("Parse SDK initialized successfully.");
+}
