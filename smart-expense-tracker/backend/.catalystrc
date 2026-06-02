@@ -1,0 +1,30 @@
+{
+  "defaults": {
+    "project": 1,
+    "env": 1
+  },
+  "actives": {
+    "project": 1,
+    "env": 1
+  },
+  "projects": [
+    {
+      "idx": 1,
+      "id": "43071000000036001",
+      "name": "demo3",
+      "domain": {
+        "id": "50042739417",
+        "name": "demo3-60073031958.development"
+      },
+      "timezone": "Asia/Kolkata",
+      "env": [
+        {
+          "idx": 1,
+          "id": "60073031958",
+          "name": "Development",
+          "type": 3
+        }
+      ]
+    }
+  ]
+}
