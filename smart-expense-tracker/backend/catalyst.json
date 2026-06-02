@@ -1,5 +1,8 @@
 {
   "functions": {
+    "api": {
+      "source": "functions/api"
+    },
     "targets": [
       "api"
     ]
