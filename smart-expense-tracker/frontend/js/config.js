@@ -2,7 +2,7 @@ const CONFIG = {
   // Auto-detect environments for zero-friction local and cloud executions
   API_BASE_URL: (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? 'http://localhost:5050/api' // local standalone server port
-    : 'https://demo3-60073031958.development.catalystserverless.in/server/api', // Catalyst routing fallback
+    : 'https://anti-mj7a.onrender.com/api', // Render backend production endpoint
   
   FIREBASE_CONFIG: {
     apiKey: "AIzaSyFakeKey123456789_MockCredentials",
