@@ -25,4 +25,24 @@ if (typeof Parse !== 'undefined') {
   Parse.initialize(CONFIG.PARSE_CONFIG.appId, CONFIG.PARSE_CONFIG.javascriptKey);
   Parse.serverURL = CONFIG.PARSE_CONFIG.serverURL;
   console.log("Parse SDK initialized successfully.");
+
+  // Test Parse Save & Query integration
+  const gameScore = new Parse.Object("GameScore");
+  gameScore.set("score", 1337);
+  gameScore.set("playerName", "Sean Plott");
+  gameScore.set("cheatMode", false);
+  
+  gameScore.save().then((result) => {
+    console.log('Parse test write successful! Created object:', result.id);
+    
+    // Execute Parse query test after write completes
+    const query = new Parse.Query("GameScore");
+    query.greaterThan("score", 1000);
+    return query.find();
+  }).then((results) => {
+    console.log("Parse test read successful! High scores retrieved:");
+    results.forEach(obj => console.log(obj.id, obj.get("playerName"), obj.get("score")));
+  }).catch(error => {
+    console.error('Parse SDK test connection error:', error.message);
+  });
 }
